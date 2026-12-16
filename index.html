@@ -554,6 +554,8 @@ const notice="本工具的菜谱数据取自 Jiayu Zheng 发布的《每日食�
 <script>
 (function(){
   const room=new URLSearchParams(location.search).get('room')||'home';
+  const SB_URL='https://hnfdkoifvdtsgbouonyj.supabase.co', SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuZmRrb2lmdmR0c2dib3VvbnlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MjkwMTcsImV4cCI6MjExMzAwNTAxN30.kt0Pk46egQwKNwY9st9aRnmoNiAg2Hp4OCddF5Ib6JI';
+  const sbH={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
   let nick=localStorage.getItem('kaifan.nickname')||'';
   let uid=localStorage.getItem('kaifan.user_id')||'';
   if(!uid){uid=(crypto.randomUUID?crypto.randomUUID():'u'+Date.now()+Math.random());localStorage.setItem('kaifan.user_id',uid)}
@@ -574,10 +576,13 @@ const notice="本工具的菜谱数据取自 Jiayu Zheng 发布的《每日食�
   }
   async function refresh(){
     try{
-      const r=await fetch('/api/state?room='+encodeURIComponent(room)); const d=await r.json();
+      const q='room=eq.'+encodeURIComponent(room);
+      const [ro,rc]=await Promise.all([fetch(SB_URL+'/rest/v1/kaifan_orders?'+q+'&order=updated_at.desc',{headers:sbH}),fetch(SB_URL+'/rest/v1/kaifan_comments?'+q+'&order=created_at.asc&limit=100',{headers:sbH})]);
+      if(!ro.ok||!rc.ok) throw new Error('sb');
+      const d={orders:await ro.json(),comments:await rc.json()};
       $('kf-sub').textContent='房间「'+room+'」· '+(nick?('你是 '+nick+' · '):'')+'已有 '+d.orders.length+' 人提交菜单';
       $('kf-fab').textContent='👥 一起点菜'+(d.orders.length?' ('+d.orders.length+'人)':'');
-      let h=d.orders.length?d.orders.map(o=>'<div class="kf-card"><b>'+esc(o.nickname)+'</b><span class="kf-time">'+new Date(o.updated_at*1000).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+'</span><div class="kf-items">'+(o.items.length?o.items.map(i=>esc(i.name)+(i.qty>1?' ×'+i.qty:'')).join('、'):'（还没点菜）')+'</div>'+(o.note?'<div class="kf-note">备注：'+esc(o.note)+'</div>':'')+'</div>').join(''):'<div class="kf-card">还没有人提交。先点几道菜，再点「提交我点的菜」。</div>';
+      let h=d.orders.length?d.orders.map(o=>'<div class="kf-card"><b>'+esc(o.nickname)+'</b><span class="kf-time">'+new Date(o.updated_at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+'</span><div class="kf-items">'+(o.items.length?o.items.map(i=>esc(i.name)+(i.qty>1?' ×'+i.qty:'')).join('、'):'（还没点菜）')+'</div>'+(o.note?'<div class="kf-note">备注：'+esc(o.note)+'</div>':'')+'</div>').join(''):'<div class="kf-card">还没有人提交。先点几道菜，再点「提交我点的菜」。</div>';
       if(d.comments.length) h+='<h3 style="margin:14px 0 6px">💬 留言</h3>'+d.comments.map(c=>'<div class="kf-cmt"><b>'+esc(c.nickname)+'：</b>'+esc(c.text)+'</div>').join('');
       $('kf-list').innerHTML=h;
     }catch(e){$('kf-list').innerHTML='<div class="kf-card">暂时连不上服务器，稍后再试。</div>'}
@@ -594,15 +599,15 @@ const notice="本工具的菜谱数据取自 Jiayu Zheng 发布的《每日食�
     if(!ensureNick())return;
     const {items,note}=myItems();
     if(!items.length){alert('你还没点菜呢，先在菜单里点几道再提交');return}
-    const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({room,user_id:uid,nickname:nick,items,note})});
+    const r=await fetch(SB_URL+'/rest/v1/kaifan_orders?on_conflict=room,user_id',{method:'POST',headers:{...sbH,'Prefer':'resolution=merge-duplicates'},
+      body:JSON.stringify({room,user_id:uid,nickname:nick,items,note,updated_at:new Date().toISOString()})});
     if(r.ok){alert('✅ 已提交 '+items.length+' 道菜，大家都能看到了');refresh()}
     else alert('提交失败，稍后再试');
   };
   $('kf-send').onclick=async()=>{
     if(!ensureNick())return;
     const text=$('kf-text').value.trim(); if(!text)return;
-    const r=await fetch('/api/comment',{method:'POST',headers:{'Content-Type':'application/json'},
+    const r=await fetch(SB_URL+'/rest/v1/kaifan_comments',{method:'POST',headers:sbH,
       body:JSON.stringify({room,nickname:nick,text})});
     if(r.ok){$('kf-text').value='';refresh()}
   };
