@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: kaifan-online
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
