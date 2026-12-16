@@ -1,0 +1,22 @@
+#family{margin:18px 0 24px;padding:18px;border:1px solid #e8d3bf;border-radius:18px;background:#fff1df;color:#39251d}
+#family h2,#family h3{margin:.25rem 0 .5rem}
+#family p{margin:.25rem 0 .7rem}
+#family form,.family-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:.65rem 0}
+#family input{padding:.7rem .75rem;min-width:0;max-width:100%;border-radius:10px;background:#fff;border:1px solid #c7a47e;font:inherit;color:inherit}
+#family .family-action,#family a.family-action{display:inline-flex;min-height:42px;align-items:center;padding:7px 12px;border:1px solid #bc8b62;border-radius:10px;background:#fffaf4;color:#432619;text-decoration:none;cursor:pointer;font:inherit}
+#family .family-action.primary{color:white;background:#a6361e;border-color:#a6361e}
+#family .family-action:disabled{opacity:.5;cursor:not-allowed}
+#family .family-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 0;border-bottom:1px solid #ead5c0}
+#family .family-row>*{min-width:0}
+#family .family-row small{display:block;color:#6b4531;overflow-wrap:anywhere;font-size:.9rem}
+#family summary{cursor:pointer;font-weight:650}
+#family .family-sub{color:#6b4531}
+#family .family-msg{margin:5px 0;color:#932a16}
+#family .family-msg:empty{display:none}
+body.family-active .match{display:none}
+body.family-active .card .put.added{outline:2px solid #9d2d18}
+@media(max-width:520px){#family{padding:13px;margin-top:12px}#family form label{display:grid;gap:3px;width:100%}}
+
+.family-auth{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+#family .family-row [data-family=recipe]{gap:8px}
+#family .family-row [data-family=recipe] .thumb,#family .family-row [data-family=recipe] .miniart{width:48px;height:38px;min-width:48px;border-radius:6px}
