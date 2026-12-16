@@ -36,3 +36,8 @@ python3 server.py
 - `GET /api/state?room=home` 某房间全部菜单 + 留言
 - `POST /api/order` 提交/更新我的菜单
 - `POST /api/comment` 留言
+
+## 图片来源
+- 部分菜品实拍图来自《程序员做饭指南》HowToCook（https://github.com/Anduin2017/HowToCook，The Unlicense）。
+- 部分菜品图来自中文维基百科词条首图（多为 CC BY-SA，版权归各自作者）。
+- 其余为 AI 生成的同类菜品封面图。
