@@ -13,8 +13,9 @@
  const takeSession=()=>{try{const s=JSON.parse(localStorage.getItem(storageKey));return s&&idPat.test(s.id)&&invitePat.test(s.secret)?s:null}catch{return null}};
  const storeSession=(s)=>{room={id:s.id,secret:s.secret};try{localStorage.setItem(storageKey,JSON.stringify(room))}catch{}};
  const forget=()=>{if(room)try{localStorage.setItem(previousKey,JSON.stringify(room))}catch{} requestId++;room=null;data=null;join=null;history.replaceState(null,'',location.pathname+location.search);try{localStorage.removeItem(storageKey)}catch{}};
+ const savedName=()=>{try{return localStorage.getItem('kaifan.nickname')||''}catch{return ''}};
  const previous=()=>{try{const s=JSON.parse(localStorage.getItem(previousKey));return s&&idPat.test(s.id)&&invitePat.test(s.secret)?s:null}catch{return null}};
- const link=(id,invite)=>location.origin+'/#table='+id+'&invite='+invite;
+ const link=(id,invite)=>location.origin+location.pathname+'#table='+id+'&invite='+invite;
  const SB='https://hnfdkoifvdtsgbouonyj.supabase.co/rest/v1';
  const SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhuZmRrb2lmdmR0c2dib3VvbnlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MjkwMTcsImV4cCI6MjExMzAwNTAxN30.kt0Pk46egQwKNwY9st9aRnmoNiAg2Hp4OCddF5Ib6JI';
  async function sb(path,method='GET',body=null,prefer=''){
@@ -53,7 +54,7 @@
        sb('/kaifan_choices?table_id=eq.'+id+'&select=dish,member,qty'),
        sb('/kaifan_cheers?table_id=eq.'+id+'&select=dish,member')]);
      if(!t.length){const e=new Error('餐桌不存在。');e.status=404;throw e;}
-     return {title:t[0].title,closed:t[0].closed,you:{id:you.id,name:you.name},members,choices,cheers,canClose:!!you.is_owner,invite:you.is_owner?t[0].invite:null,linked:false};
+     return {title:t[0].title,closed:t[0].closed,you:{id:you.id,name:you.name},members,choices,cheers,canClose:!!you.is_owner,invite:t[0].invite,linked:false};
    }
    if(act==='pick'){
      if(body.qty<=0)await sb('/kaifan_choices?table_id=eq.'+id+'&member=eq.'+you.id+'&dish=eq.'+body.dish,'DELETE');
@@ -92,8 +93,8 @@
  new MutationObserver(setCards).observe(document.getElementById('food'),{childList:true,subtree:false});
  function drawPanel(){
   if(!data){
-   if(join)panel.innerHTML='<h2>加入家庭餐桌</h2><p>填个昵称，大家就能看到是谁点的菜。</p><form data-flow="join"><label>你的昵称 <input name="name" required maxlength="18" autocomplete="nickname" placeholder="例如：妈妈"></label><button class="family-action primary">加入餐桌</button></form>'+status;
-   else if(openCreate)panel.innerHTML='<h2>开一桌</h2><p>开桌后，把专属邀请链接发给家人。</p><form data-flow="create"><label>餐桌名称 <input name="title" required maxlength="30" value="今晚吃什么"></label><label>你的昵称 <input name="name" required maxlength="18" autocomplete="nickname"></label><button class="family-action primary">创建餐桌</button>'+action('cancel-create','返回')+'</form>'+status;
+   if(join)panel.innerHTML='<h2>加入家庭餐桌</h2><p>填个昵称，大家就能看到是谁点的菜。</p><form data-flow="join"><label>你的昵称 <input name="name" required maxlength="18" autocomplete="nickname" placeholder="例如：妈妈" value="'+esc(savedName())+'"></label><button class="family-action primary">加入餐桌</button></form>'+status;
+   else if(openCreate)panel.innerHTML='<h2>开一桌</h2><p>开桌后，把专属邀请链接发给家人。</p><form data-flow="create"><label>餐桌名称 <input name="title" required maxlength="30" value="今晚吃什么"></label><label>你的昵称 <input name="name" required maxlength="18" autocomplete="nickname" value="'+esc(savedName())+'"></label><button class="family-action primary">创建餐桌</button>'+action('cancel-create','返回')+'</form>'+status;
    else panel.innerHTML='<h2>家庭餐桌</h2><p>填昵称就能开桌。发邀请链接给家人，一起点菜和汇总食材。</p><div class="family-actions">'+action('open-create','开一桌')+(previous()?action('restore','回到上次的餐桌'):'')+(wxAuth.signedIn?action('wx-mine','恢复微信餐桌'):'')+'</div>'+authBar()+status;
    if(wxNotice){err(wxNotice);wxNotice='';}
    setCards();return;
@@ -107,7 +108,8 @@
    return '<div class="family-row"><div>'+action('recipe',pic(dish,'thumb')+esc(recipes[dish].n)+' · '+qty+' 份',extra+'data-focus="r'+dish+'"')+'<small>'+picks.map(x=>esc(who.get(x.member)||'家人')+' '+x.qty+' 份').join('、')+'</small></div><div class="family-actions">'+(data.closed?(likes.length?'👍 '+likes.length:''):action('cheer',(cheered?'已赞':'点赞')+' '+likes.length,extra+'data-focus="l'+dish+'" aria-pressed="'+cheered+'"')+(mine?action('minus','−',extra+'data-focus="m'+dish+'" aria-label="少点一份'+esc(recipes[dish].n)+'"'):'')+action('plus','＋',extra+'data-focus="p'+dish+'" aria-label="多点一份'+esc(recipes[dish].n)+'"'))+'</div></div>';
   }).join('');
   const ingredients=buyOpen?shop(group).map(x=>'<div class="family-row"><span>'+esc(x.name)+'</span><span>'+esc(x.label)+'</span></div>').join(''):'';
-  panel.innerHTML='<h2>'+esc(data.title)+'</h2><p class="family-sub">'+(data.closed?'已截止点菜':'正在点菜')+' · 我是 '+esc(data.you.name)+' · '+data.members.length+' 人 · '+group.size+' 道菜</p><div class="family-actions">'+(!data.closed&&data.invite?action('invite','复制邀请链接','data-focus="invite"'):'')+action('refresh','刷新','data-focus="refresh"')+(data.canClose&&!data.closed?action('end','截止点菜','data-focus="end"'):'')+action('leave','返回菜谱','data-focus="leave"')+(!data.closed&&data.canClose&&!data.linked&&wxAuth.signedIn?action('wx-bind','用微信绑定这桌'):'')+'</div>'+authBar()+(confirmClose&&!data.closed?'<div class="family-actions"><span>截止后，这桌的菜单仍可查看，但不能再点菜或点赞。</span>'+action('confirm-end','确认截止')+action('cancel-end','取消')+'</div>':'')+(rows||'<p>还没人点菜。点下方菜谱卡片的「＋」试试。</p>')+(group.size?'<details '+(buyOpen?'open':'')+'><summary>全桌买菜清单</summary><div>'+ingredients+'</div></details>':'')+status;
+  const people=data.members.map(m=>{const mine=data.choices.filter(x=>x.member===m.id);return '<div class="family-row"><span>'+(m.id===data.you.id?'🟢 我（':'👤 ')+esc(m.name)+(m.id===data.you.id?'）':'')+'</span><span>'+(mine.length?mine.map(x=>esc(recipes[x.dish].n)+'×'+x.qty).join('、'):'还没点菜')+'</span></div>';}).join('');
+  panel.innerHTML='<h2>'+esc(data.title)+'</h2><p class="family-sub">'+(data.closed?'已截止点菜':'正在点菜')+' · 我是 '+esc(data.you.name)+' · '+data.members.length+' 人 · '+group.size+' 道菜</p><div class="family-actions">'+(!data.closed&&data.invite?action('invite','复制邀请链接发微信','data-focus="invite"'):'')+action('refresh','刷新','data-focus="refresh"')+(data.canClose&&!data.closed?action('end','截止点菜','data-focus="end"'):'')+action('leave','返回菜谱','data-focus="leave"')+(!data.closed&&data.canClose&&!data.linked&&wxAuth.signedIn?action('wx-bind','用微信绑定这桌'):'')+'</div>'+authBar()+(confirmClose&&!data.closed?'<div class="family-actions"><span>截止后，这桌的菜单仍可查看，但不能再点菜或点赞。</span>'+action('confirm-end','确认截止')+action('cancel-end','取消')+'</div>':'')+'<h3>同桌的人点了什么</h3>'+people+'<h3>全桌菜单</h3>'+(rows||'<p>还没人点菜。点下方菜谱卡片的「＋」试试。</p>')+(group.size?'<details '+(buyOpen?'open':'')+'><summary>全桌买菜清单</summary><div>'+ingredients+'</div></details>':'')+status;
   panel.querySelector('details')?.addEventListener('toggle',e=>{if(buyOpen!==e.target.open){buyOpen=e.target.open;drawPanel();}});
   if(active)panel.querySelector('[data-focus="'+active+'"]')?.focus({preventScroll:true});
   if(wxNotice){err(wxNotice);wxNotice='';}else if(oldMsg)err(oldMsg);
@@ -129,7 +131,7 @@
   await call('/'+room.id+'/pick',{dish:i,qty});await refresh(true);toast(inc>0?recipes[i].n+' · 已点 '+qty+' 份':(qty?'已减至 '+qty+' 份':'已取消 '+recipes[i].n));}
  panel.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target, v=Object.fromEntries(new FormData(f));
-  perform(async()=>{const s=f.dataset.flow==='join'?await call('/'+join.id+'/join',{invite:join.invite,name:v.name},null):await call('/create',v,null);storeSession(s);if(!join)history.replaceState(null,'',location.pathname+location.search);openCreate=false;await refresh(true);});
+  try{localStorage.setItem('kaifan.nickname',String(v.name||'').slice(0,18))}catch{} perform(async()=>{const s=f.dataset.flow==='join'?await call('/'+join.id+'/join',{invite:join.invite,name:v.name},null):await call('/create',v,null);storeSession(s);if(!join)history.replaceState(null,'',location.pathname+location.search);openCreate=false;await refresh(true);});
  });
  panel.addEventListener('click',e=>{
   const b=e.target.closest('[data-family]');if(!b)return;
@@ -147,7 +149,7 @@
    if(a==='refresh')await refresh(true);
    if(a==='invite'){
     const url=link(room.id,data.invite);
-    try{await navigator.clipboard.writeText(url);err('邀请链接已复制，发到家庭群即可。');}catch{err('请复制邀请链接：'+url);}
+    try{await navigator.clipboard.writeText(url);err('邀请链接已复制。发到微信，对方点开填昵称就和你同一桌，能实时看到彼此点的菜。');}catch{err('请复制邀请链接：'+url);}
    }
    if(a==='confirm-end'){await call('/'+room.id+'/close',{});confirmClose=false;await refresh(true);}
    if(a==='cheer'){const on=!data.cheers.some(x=>x.member===data.you.id&&x.dish===i);await call('/'+room.id+'/cheer',{dish:i,on});await refresh(true);}
@@ -174,7 +176,7 @@
   
   if(room)try{await refresh(true);}catch(e){if(e.status===401||e.status===404){room=null;data=null;drawPanel();}err(e.message);}
   if(join)panel.scrollIntoView({block:'start'});
-  timer=setInterval(()=>{if(room&&data&&!document.hidden&&!busy)refresh().catch(()=>{});},3500);
+  timer=setInterval(()=>{if(room&&data&&!document.hidden&&!busy)refresh().catch(()=>{});},2000);
  }
  start();
 })();
